@@ -107,4 +107,90 @@ function send(data) {
 }
 
 function hintFor(p) {
-  if (!p.tpls.length) return '<span class="hint none">No templates
+  if (!p.tpls.length) return '<span class="hint none">No templates yet</span>';
+  const waiting = p.tpls.filter(t => !t.printed).length;
+  if (waiting) return '<span class="hint wait">' + waiting + ' waiting</span>';
+  return '<span class="hint">All printed &#10003;</span>';
+}
+
+function esc(s) { return String(s).replace(/"/g, '&quot;'); }
+
+function draw() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const shown = people.filter(p => p.name.toLowerCase().includes(q));
+  const box = document.getElementById('list');
+  if (!shown.length) { box.innerHTML = '<div class="msg">No names found.</div>'; return; }
+  box.innerHTML = shown.map(p => {
+    const key = p.name.toLowerCase();
+    const isOpen = opened[key];
+    let panel = '';
+    if (isOpen) {
+      panel = p.tpls.length ? '<div class="grid">' + p.tpls.map(t => {
+        const src = thumbs[t.num];
+        const img = src ? '<img src="' + src + '" referrerpolicy="no-referrer" loading="lazy">' : '<img alt="">';
+        const x = isAdmin ? '<button class="x" data-act="remove" data-name="' + esc(p.name) + '" data-num="' + t.num + '">&times;</button>' : '';
+        return '<div class="tpl">' + x + img + '<div class="num">' + t.num + '</div>' +
+          '<button class="badge ' + (t.printed ? 'printed' : 'requested') + '" data-act="toggle" data-name="' + esc(p.name) + '" data-num="' + t.num + '" data-printed="' + t.printed + '">' +
+          (t.printed ? '&#10003; Printed' : 'Requested') + '</button></div>';
+      }).join('') + '</div>' : '<div class="empty">No templates yet</div>';
+      if (isAdmin) {
+        panel += '<div class="tools"><button class="btn light" data-act="addtpl" data-name="' + esc(p.name) + '">+ Add template</button>' +
+          '<button class="btn red" data-act="delperson" data-name="' + esc(p.name) + '">Remove person</button></div>';
+      }
+    }
+    return '<div class="person' + (isOpen ? ' open' : '') + '">' +
+      '<div class="row" data-key="' + esc(key) + '"><span class="name">' + p.name + '</span>' +
+      '<span>' + hintFor(p) + '<span class="arrow">&#8250;</span></span></div>' +
+      '<div class="panel">' + panel + '</div></div>';
+  }).join('');
+}
+
+document.getElementById('list').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (btn) {
+    if (!isAdmin) return;
+    const name = btn.dataset.name, num = btn.dataset.num, act = btn.dataset.act;
+    if (act === 'toggle') {
+      send({ action: 'setStatus', name: name, template: num, status: btn.dataset.printed === 'true' ? 'Requested' : 'Printed' });
+    } else if (act === 'remove') {
+      if (confirm('Remove template ' + num + ' from ' + name + '?')) send({ action: 'remove', name: name, template: num });
+    } else if (act === 'addtpl') {
+      const n = prompt('Template number for ' + name + ':');
+      if (n && n.trim()) send({ action: 'addTemplate', name: name, template: n.trim() });
+    } else if (act === 'delperson') {
+      if (!confirm('Remove ' + name + ' and all their templates from the list?')) return;
+      const p = people.find(x => x.name === name);
+      const nums = p && p.tpls.length ? p.tpls.map(t => t.num) : [''];
+      let chain = Promise.resolve();
+      nums.forEach(n => { chain = chain.then(() => post({ action: 'remove', name: name, template: n })); });
+      document.body.classList.add('busy');
+      chain.catch(() => {}).then(loadList).then(() => document.body.classList.remove('busy'));
+    }
+    return;
+  }
+  const row = e.target.closest('.row');
+  if (!row) return;
+  opened[row.dataset.key] = !opened[row.dataset.key];
+  draw();
+});
+
+document.getElementById('addName').addEventListener('click', () => {
+  const n = prompt('New name(s) - for several, separate with commas:');
+  if (!n) return;
+  const have = people.map(p => p.name.toLowerCase());
+  const names = n.split(',').map(s => s.trim()).filter(s => s && !have.includes(s.toLowerCase()));
+  if (!names.length) { alert('Those names are already on the list.'); return; }
+  document.body.classList.add('busy');
+  let chain = Promise.resolve();
+  names.forEach(nm => { chain = chain.then(() => post({ action: 'addName', name: nm })); });
+  chain.catch(() => alert('Sorry, some names may not have saved.'))
+    .then(loadList)
+    .then(() => document.body.classList.remove('busy'));
+});
+
+document.getElementById('search').addEventListener('input', draw);
+
+loadList();
+</script>
+</body>
+</html>
