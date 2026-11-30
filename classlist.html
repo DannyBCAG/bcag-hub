@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class List</title>
+<style>
+  body { margin:0; font-family: -apple-system, Segoe UI, Arial, sans-serif; background:#f3f0fa; color:#222; }
+  .top { padding:16px; }
+  .back { color:#1f5fa8; text-decoration:none; font-weight:600; }
+  h1 { color:#1f5fa8; margin:10px 0 4px; font-size:26px; }
+  .sub { color:#666; font-size:14px; margin-bottom:8px; }
+  #search { width:100%; box-sizing:border-box; padding:10px; font-size:16px; border:1px solid #ccc; border-radius:10px; }
+  #list { padding:0 16px 30px; }
+  .card { background:#fff; border-radius:14px; padding:12px 14px; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
+  .name { font-size:18px; font-weight:700; color:#1f5fa8; margin-bottom:8px; }
+  .tpls { display:flex; flex-wrap:wrap; gap:10px; }
+  .tpl { width:84px; text-align:center; font-size:13px; }
+  .tpl img { width:84px; height:84px; object-fit:cover; border-radius:8px; background:#e6e6e6; display:block; }
+  .num { font-weight:700; margin-top:4px; }
+  .badge { display:inline-block; margin-top:2px; padding:2px 6px; border-radius:8px; font-size:11px; }
+  .printed { background:#d9f2dd; color:#1d7a2e; }
+  .requested { background:#fdeccf; color:#9a5b00; }
+  .none { color:#999; font-style:italic; }
+  .msg { text-align:center; color:#666; padding:30px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="members.html">&larr; Back</a>
+  <h1>Class List</h1>
+  <div class="sub">Your templates for class. Tap your name to check.</div>
+  <input id="search" type="text" placeholder="Search a name...">
+</div>
+<div id="list"><div class="msg">Loading...</div></div>
+
+<script>
+const LIST_URL = 'https://script.google.com/macros/s/AKfycbx1s6-0uI8IT2ZeiYh1RYMlf_OmnCbZs1AJd-4TSigVvoYv68JctP6_4_1C2IRXDEj1-g/exec';
+const PAINT_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNsLItH3LDQnqWJZ2MSeac1CgM4TJRdUNvjJERAoY9rol9urV7e/exec?type=paintings';
+
+let people = [];
+
+Promise.all([
+  fetch(LIST_URL).then(r => r.json()),
+  fetch(PAINT_URL).then(r => r.json()).catch(() => ({ paintings: [] }))
+]).then(([list, paint]) => {
+  const thumbs = {};
+  (paint.paintings || []).forEach(p => thumbs[String(p.number)] = p.thumb);
+
+  const byName = {};
+  (list.rows || []).forEach(r => {
+    const key = r.name.toLowerCase();
+    if (!byName[key]) byName[key] = { name: r.name, tpls: [] };
+    if (r.template) byName[key].tpls.push({ num: r.template, status: r.status, thumb: thumbs[r.template] });
+  });
+
+  people = Object.values(byName).sort((a, b) => a.name.localeCompare(b.name));
+  people.forEach(p => p.tpls.sort((a, b) => Number(a.num) - Number(b.num)));
+  draw();
+}).catch(() => {
+  document.getElementById('list').innerHTML = '<div class="msg">Sorry, the list could not load. Please try again.</div>';
+});
+
+function draw() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const shown = people.filter(p => p.name.toLowerCase().includes(q));
+  const box = document.getElementById('list');
+  if (!shown.length) { box.innerHTML = '<div class="msg">No names found.</div>'; return; }
+  box.innerHTML = shown.map(p => {
+    const inner = p.tpls.length
+      ? '<div class="tpls">' + p.tpls.map(t => {
+          const printed = t.status.toLowerCase() === 'printed';
+          const img = t.thumb ? '<img src="' + t.thumb + '" referrerpolicy="no-referrer" loading="lazy">' : '<img alt="">';
+          return '<div class="tpl">' + img + '<div class="num">' + t.num + '</div>' +
+            '<span class="badge ' + (printed ? 'printed' : 'requested') + '">' + (printed ? '&#10003; Printed' : 'Requested') + '</span></div>';
+        }).join('') + '</div>'
+      : '<div class="none">No templates yet</div>';
+    return '<div class="card"><div class="name">' + p.name + '</div>' + inner + '</div>';
+  }).join('');
+}
+
+document.getElementById('search').addEventListener('input', draw);
+</script>
+</body>
+</html>
