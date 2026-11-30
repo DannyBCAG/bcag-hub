@@ -10,7 +10,10 @@
 body { margin: 0; font-family: Arial, sans-serif; background: #ffffff; color: #333; text-align: center; }
 .container { max-width: 900px; margin: 0 auto; padding: 20px 15px 40px; }
 .logo { width: 150px; height: 150px; object-fit: contain; margin: 5px auto 10px; display: block; }
-h1 { margin: 0 0 20px; font-size: 28px; }
+h1 { margin: 0 0 16px; font-size: 28px; }
+.mytemplates { display: block; max-width: 700px; margin: 0 auto 22px; padding: 14px 16px; background: #ffffff; border: 4px solid #144FA3; border-radius: 18px; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.mytemplates .big { display: block; font-size: 22px; font-weight: bold; color: #144FA3; letter-spacing: 1px; }
+.mytemplates .small { display: block; font-size: 14px; color: #555; margin-top: 4px; }
 .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 700px; margin: 0 auto 25px; }
 .card { border: none; background: white; border-radius: 16px; padding: 10px; text-decoration: none; color: #333; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
 .card img { width: 100%; max-width: 150px; aspect-ratio: 1 / 1; object-fit: contain; display: block; margin: auto; }
@@ -24,6 +27,10 @@ h1 { margin: 0 0 20px; font-size: 28px; }
 <div class="container">
     <img class="logo" src="https://i.postimg.cc/Kzr3r4n8/bcag-main-transparent.png" alt="BCAG Art Group">
     <h1>BCAG Art Group</h1>
+    <a class="mytemplates" href="classlist.html">
+        <span class="big">MY TEMPLATES</span>
+        <span class="small">Tap to see your requests</span>
+    </a>
     <div class="grid">
         <a class="card" href="gallerynew.html">
             <img src="https://i.postimg.cc/023jS7L3/808136933-1051379491204172-3868743560053402606-n.webp" alt="Gallery">
@@ -62,11 +69,6 @@ h1 { margin: 0 0 20px; font-size: 28px; }
             <img src="five-heads-icon.png" alt="This weeks numbers" onerror="this.src='https://i.postimg.cc/Kzr3r4n8/bcag-main-transparent.png'">
             <div class="card-title" style="color:#144FA3;">This weeks numbers</div>
         </a>
-        <!-- TEMPLATE REQUESTS - ONLY FOR ADMIN -->
-        <a id="requestsCard" class="card" href="templaterequests.html" style="display:none; border:3px solid #144FA3;">
-            <img src="requests.png" alt="Template Requests">
-            <div class="card-title" style="color:#144FA3;">Template Requests</div>
-        </a>
     </div>
 
     <a id="adminButton" class="admin" href="admin.html">⚙️ Admin</a>
@@ -84,13 +86,11 @@ function checkLogin() {
     if (role === "admin") {
         document.getElementById("adminButton").style.display = "block";
         document.getElementById("fiveHeadsCard").style.display = "block";
-        document.getElementById("requestsCard").style.display = "block";
     } else {
         const templatesCard = document.getElementById("templatesCard");
         templatesCard.style.opacity = "0.4";
         templatesCard.style.pointerEvents = "none";
         document.getElementById("fiveHeadsCard").style.display = "none";
-        document.getElementById("requestsCard").style.display = "none";
     }
 }
 function logout() {
