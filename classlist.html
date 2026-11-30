@@ -173,8 +173,23 @@ document.getElementById('list').addEventListener('click', e => {
 });
 
 document.getElementById('addName').addEventListener('click', () => {
-  const n = prompt('New name:');
-  if (n && n.trim()) send({ action: 'addName', name: n.trim() });
+  const n = prompt('New name(s) - for several, separate with commas:');
+  if (!n) return;
+  const have = people.map(p => p.name.toLowerCase());
+  const names = n.split(',').map(s => s.trim()).filter(s => s && !have.includes(s.toLowerCase()));
+  if (!names.length) { alert('Those names are already on the list.'); return; }
+  document.body.classList.add('busy');
+  let chain = Promise.resolve();
+  names.forEach(nm => {
+    chain = chain.then(() => fetch(LIST_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'addName', name: nm })
+    }));
+  });
+  chain.catch(() => alert('Sorry, some names may not have saved.'))
+    .then(loadList)
+    .then(() => document.body.classList.remove('busy'));
 });
 
 document.getElementById('search').addEventListener('input', draw);
