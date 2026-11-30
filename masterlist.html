@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master List</title>
+<style>
+  body { margin:0; padding:16px; font-family: -apple-system, Segoe UI, Arial, sans-serif; background:#fff; color:#222; }
+  .back { color:#1f5fa8; text-decoration:none; font-weight:600; }
+  h1 { color:#1f5fa8; font-size:22px; margin:10px 0 4px; }
+  .sum { color:#666; font-size:14px; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { text-align:left; background:#1f5fa8; color:#fff; padding:8px; }
+  td { padding:7px 8px; border-bottom:1px solid #e3e3e3; }
+  tr.first td { border-top:2px solid #1f5fa8; }
+  .req { color:#9a5b00; font-weight:600; }
+  .pr { color:#1d7a2e; }
+  .none { color:#999; font-style:italic; }
+  .msg { color:#666; padding:20px 0; }
+</style>
+</head>
+<body>
+<a class="back" href="javascript:history.back()">&larr; Back</a>
+<h1>Master List</h1>
+<div class="sum" id="sum"></div>
+<div id="out"><div class="msg">Loading...</div></div>
+
+<script>
+const LIST_URL = 'https://script.google.com/macros/s/AKfycbx1s6-0uI8IT2ZeiYh1RYMlf_OmnCbZs1AJd-4TSigVvoYv68JctP6_4_1C2IRXDEj1-g/exec';
+
+let isAdmin = false;
+try { isAdmin = localStorage.getItem('bcagRole') === 'admin'; } catch (e) {}
+
+if (!isAdmin) {
+  document.getElementById('out').innerHTML = '<div class="msg">Admin only.</div>';
+} else {
+  fetch(LIST_URL + '?t=' + Date.now()).then(r => r.json()).then(d => {
+    const rows = (d.rows || []).slice().sort((a, b) =>
+      a.name.localeCompare(b.name) || (Number(a.template || 0) - Number(b.template || 0)));
+    const people = new Set(rows.map(r => r.name.toLowerCase())).size;
+    const waiting = rows.filter(r => r.template && r.status.toLowerCase() !== 'printed').length;
+    const printed = rows.filter(r => r.template && r.status.toLowerCase() === 'printed').length;
+    document.getElementById('sum').textContent = people + ' people · ' + waiting + ' waiting · ' + printed + ' printed';
+
+    let last = '';
+    let html = '<table><tr><th>Name</th><th>Template</th><th>Status</th></tr>';
+    rows.forEach(r => {
+      const isFirst = r.name.toLowerCase() !== last;
+      last = r.name.toLowerCase();
+      let status;
+      if (!r.template) status = '<span class="none">No templates yet</span>';
+      else if (r.status.toLowerCase() === 'printed') status = '<span class="pr">&#10003; Printed</span>';
+      else status = '<span class="req">Requested</span>';
+      html += '<tr' + (isFirst ? ' class="first"' : '') + '><td>' + (isFirst ? r.name : '') + '</td><td>' +
+        (r.template || '') + '</td><td>' + status + '</td></tr>';
+    });
+    html += '</table>';
+    document.getElementById('out').innerHTML = html;
+  }).catch(() => {
+    document.getElementById('out').innerHTML = '<div class="msg">Could not load the list. Please try again.</div>';
+  });
+}
+</script>
+</body>
+</html>
