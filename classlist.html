@@ -20,17 +20,25 @@
   .hint.none { color:#999; font-style:italic; }
   .arrow { color:#1f5fa8; font-size:18px; transition:transform .2s; }
   .open .arrow { transform:rotate(90deg); }
-  .grid { display:none; grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); gap:10px; padding:0 14px 14px; }
-  .open .grid { display:grid; }
-  .tpl { text-align:center; font-size:13px; }
+  .panel { display:none; padding:0 14px 14px; }
+  .open .panel { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); gap:10px; }
+  .tpl { text-align:center; font-size:13px; position:relative; }
   .tpl img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; background:#e6e6e6; display:block; }
   .num { font-weight:700; margin-top:4px; }
-  .badge { display:inline-block; margin-top:2px; padding:2px 6px; border-radius:8px; font-size:11px; }
+  .badge { display:inline-block; margin-top:2px; padding:2px 6px; border-radius:8px; font-size:11px; border:none; font-family:inherit; }
   .printed { background:#d9f2dd; color:#1d7a2e; }
   .requested { background:#fdeccf; color:#9a5b00; }
-  .empty { padding:0 14px 14px; color:#999; font-style:italic; display:none; }
-  .open .empty { display:block; }
+  .admin .badge { cursor:pointer; text-decoration:underline; }
+  .x { position:absolute; top:-6px; right:-6px; width:24px; height:24px; border-radius:50%; border:none; background:#c0392b; color:#fff; font-size:14px; cursor:pointer; }
+  .empty { color:#999; font-style:italic; }
+  .btn { background:#1f5fa8; color:#fff; border:none; border-radius:10px; padding:10px 14px; font-size:15px; font-weight:600; cursor:pointer; }
+  .btn.light { background:#fff; color:#1f5fa8; border:2px solid #1f5fa8; }
+  .btn.red { background:#fff; color:#c0392b; border:2px solid #c0392b; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  #addName { margin-top:10px; width:100%; }
   .msg { text-align:center; color:#666; padding:30px; }
+  .busy { opacity:.5; pointer-events:none; }
 </style>
 </head>
 <body>
@@ -39,6 +47,7 @@
   <h1>Class List</h1>
   <div class="sub">Tap a name to see their templates.</div>
   <input id="search" type="text" placeholder="Search a name...">
+  <button id="addName" class="btn" style="display:none">+ Add name</button>
 </div>
 <div id="list"><div class="msg">Loading...</div></div>
 
@@ -46,28 +55,48 @@
 const LIST_URL = 'https://script.google.com/macros/s/AKfycbx1s6-0uI8IT2ZeiYh1RYMlf_OmnCbZs1AJd-4TSigVvoYv68JctP6_4_1C2IRXDEj1-g/exec';
 const PAINT_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNsLItH3LDQnqWJZ2MSeac1CgM4TJRdUNvjJERAoY9rol9urV7e/exec?type=paintings';
 
+let isAdmin = false;
+try { isAdmin = localStorage.getItem('bcagRole') === 'admin'; } catch (e) {}
+if (isAdmin) {
+  document.body.classList.add('admin');
+  document.getElementById('addName').style.display = 'block';
+}
+
 let people = [];
 let thumbs = {};
 const opened = {};
 
-fetch(LIST_URL).then(r => r.json()).then(list => {
-  const byName = {};
-  (list.rows || []).forEach(r => {
-    const key = r.name.toLowerCase();
-    if (!byName[key]) byName[key] = { name: r.name, tpls: [] };
-    if (r.template) byName[key].tpls.push({ num: r.template, printed: r.status.toLowerCase() === 'printed' });
+function loadList() {
+  return fetch(LIST_URL + '?t=' + Date.now()).then(r => r.json()).then(list => {
+    const byName = {};
+    (list.rows || []).forEach(r => {
+      const key = r.name.toLowerCase();
+      if (!byName[key]) byName[key] = { name: r.name, tpls: [] };
+      if (r.template) byName[key].tpls.push({ num: r.template, printed: r.status.toLowerCase() === 'printed' });
+    });
+    people = Object.values(byName).sort((a, b) => a.name.localeCompare(b.name));
+    people.forEach(p => p.tpls.sort((a, b) => (a.printed - b.printed) || (Number(a.num) - Number(b.num))));
+    draw();
+  }).catch(() => {
+    document.getElementById('list').innerHTML = '<div class="msg">Sorry, the list could not load. Please try again.</div>';
   });
-  people = Object.values(byName).sort((a, b) => a.name.localeCompare(b.name));
-  people.forEach(p => p.tpls.sort((a, b) => (a.printed - b.printed) || (Number(a.num) - Number(b.num))));
-  draw();
-}).catch(() => {
-  document.getElementById('list').innerHTML = '<div class="msg">Sorry, the list could not load. Please try again.</div>';
-});
+}
 
 fetch(PAINT_URL).then(r => r.json()).then(paint => {
   (paint.paintings || []).forEach(p => thumbs[String(p.number)] = p.thumb);
   if (people.length) draw();
 }).catch(() => {});
+
+function send(data) {
+  document.body.classList.add('busy');
+  return fetch(LIST_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(data)
+  }).catch(() => alert('Sorry, that did not save. Please try again.'))
+    .then(loadList)
+    .then(() => document.body.classList.remove('busy'));
+}
 
 function hintFor(p) {
   if (!p.tpls.length) return '<span class="hint none">No templates yet</span>';
@@ -75,6 +104,8 @@ function hintFor(p) {
   if (waiting) return '<span class="hint wait">' + waiting + ' waiting</span>';
   return '<span class="hint">All printed &#10003;</span>';
 }
+
+function esc(s) { return String(s).replace(/"/g, '&quot;'); }
 
 function draw() {
   const q = document.getElementById('search').value.trim().toLowerCase();
@@ -84,28 +115,71 @@ function draw() {
   box.innerHTML = shown.map(p => {
     const key = p.name.toLowerCase();
     const isOpen = opened[key];
-    const grid = isOpen ? p.tpls.map(t => {
-      const src = thumbs[t.num];
-      const img = src ? '<img src="' + src + '" referrerpolicy="no-referrer" loading="lazy">' : '<img alt="">';
-      return '<div class="tpl">' + img + '<div class="num">' + t.num + '</div>' +
-        '<span class="badge ' + (t.printed ? 'printed' : 'requested') + '">' + (t.printed ? '&#10003; Printed' : 'Requested') + '</span></div>';
-    }).join('') : '';
-    const body = p.tpls.length ? '<div class="grid">' + grid + '</div>' : '<div class="empty">No templates yet</div>';
+    let panel = '';
+    if (isOpen) {
+      panel = p.tpls.length ? '<div class="grid">' + p.tpls.map(t => {
+        const src = thumbs[t.num];
+        const img = src ? '<img src="' + src + '" referrerpolicy="no-referrer" loading="lazy">' : '<img alt="">';
+        const x = isAdmin ? '<button class="x" data-act="remove" data-name="' + esc(p.name) + '" data-num="' + t.num + '">&times;</button>' : '';
+        return '<div class="tpl">' + x + img + '<div class="num">' + t.num + '</div>' +
+          '<button class="badge ' + (t.printed ? 'printed' : 'requested') + '" data-act="toggle" data-name="' + esc(p.name) + '" data-num="' + t.num + '" data-printed="' + t.printed + '">' +
+          (t.printed ? '&#10003; Printed' : 'Requested') + '</button></div>';
+      }).join('') + '</div>' : '<div class="empty">No templates yet</div>';
+      if (isAdmin) {
+        panel += '<div class="tools"><button class="btn light" data-act="addtpl" data-name="' + esc(p.name) + '">+ Add template</button>' +
+          '<button class="btn red" data-act="delperson" data-name="' + esc(p.name) + '">Remove person</button></div>';
+      }
+    }
     return '<div class="person' + (isOpen ? ' open' : '') + '">' +
-      '<div class="row" data-key="' + key + '"><span class="name">' + p.name + '</span>' +
-      '<span>' + hintFor(p) + '<span class="arrow">&#8250;</span></span></div>' + body + '</div>';
+      '<div class="row" data-key="' + esc(key) + '"><span class="name">' + p.name + '</span>' +
+      '<span>' + hintFor(p) + '<span class="arrow">&#8250;</span></span></div>' +
+      '<div class="panel">' + panel + '</div></div>';
   }).join('');
 }
 
 document.getElementById('list').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (btn) {
+    if (!isAdmin) return;
+    const name = btn.dataset.name, num = btn.dataset.num, act = btn.dataset.act;
+    if (act === 'toggle') {
+      send({ action: 'setStatus', name: name, template: num, status: btn.dataset.printed === 'true' ? 'Requested' : 'Printed' });
+    } else if (act === 'remove') {
+      if (confirm('Remove template ' + num + ' from ' + name + '?')) send({ action: 'remove', name: name, template: num });
+    } else if (act === 'addtpl') {
+      const n = prompt('Template number for ' + name + ':');
+      if (n && n.trim()) send({ action: 'addTemplate', name: name, template: n.trim() });
+    } else if (act === 'delperson') {
+      if (!confirm('Remove ' + name + ' and all their templates from the list?')) return;
+      const p = people.find(x => x.name === name);
+      const nums = p && p.tpls.length ? p.tpls.map(t => t.num) : [''];
+      let chain = Promise.resolve();
+      nums.forEach(n => {
+        chain = chain.then(() => fetch(LIST_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'remove', name: name, template: n })
+        }));
+      });
+      document.body.classList.add('busy');
+      chain.catch(() => {}).then(loadList).then(() => document.body.classList.remove('busy'));
+    }
+    return;
+  }
   const row = e.target.closest('.row');
   if (!row) return;
-  const key = row.dataset.key;
-  opened[key] = !opened[key];
+  opened[row.dataset.key] = !opened[row.dataset.key];
   draw();
 });
 
+document.getElementById('addName').addEventListener('click', () => {
+  const n = prompt('New name:');
+  if (n && n.trim()) send({ action: 'addName', name: n.trim() });
+});
+
 document.getElementById('search').addEventListener('input', draw);
+
+loadList();
 </script>
 </body>
 </html>
