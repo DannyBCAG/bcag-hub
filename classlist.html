@@ -12,16 +12,24 @@
   .sub { color:#666; font-size:14px; margin-bottom:8px; }
   #search { width:100%; box-sizing:border-box; padding:10px; font-size:16px; border:1px solid #ccc; border-radius:10px; }
   #list { padding:0 16px 30px; }
-  .card { background:#fff; border-radius:14px; padding:12px 14px; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
-  .name { font-size:18px; font-weight:700; color:#1f5fa8; margin-bottom:8px; }
-  .tpls { display:flex; flex-wrap:wrap; gap:10px; }
-  .tpl { width:84px; text-align:center; font-size:13px; }
-  .tpl img { width:84px; height:84px; object-fit:cover; border-radius:8px; background:#e6e6e6; display:block; }
+  .person { background:#fff; border-radius:12px; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+  .row { display:flex; align-items:center; justify-content:space-between; padding:14px; cursor:pointer; }
+  .name { font-size:18px; font-weight:700; color:#1f5fa8; }
+  .hint { font-size:13px; color:#666; margin-right:8px; }
+  .hint.wait { color:#9a5b00; font-weight:600; }
+  .hint.none { color:#999; font-style:italic; }
+  .arrow { color:#1f5fa8; font-size:18px; transition:transform .2s; }
+  .open .arrow { transform:rotate(90deg); }
+  .grid { display:none; grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); gap:10px; padding:0 14px 14px; }
+  .open .grid { display:grid; }
+  .tpl { text-align:center; font-size:13px; }
+  .tpl img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; background:#e6e6e6; display:block; }
   .num { font-weight:700; margin-top:4px; }
   .badge { display:inline-block; margin-top:2px; padding:2px 6px; border-radius:8px; font-size:11px; }
   .printed { background:#d9f2dd; color:#1d7a2e; }
   .requested { background:#fdeccf; color:#9a5b00; }
-  .none { color:#999; font-style:italic; }
+  .empty { padding:0 14px 14px; color:#999; font-style:italic; display:none; }
+  .open .empty { display:block; }
   .msg { text-align:center; color:#666; padding:30px; }
 </style>
 </head>
@@ -29,7 +37,7 @@
 <div class="top">
   <a class="back" href="members.html">&larr; Back</a>
   <h1>Class List</h1>
-  <div class="sub">Your templates for class. Tap your name to check.</div>
+  <div class="sub">Tap a name to see their templates.</div>
   <input id="search" type="text" placeholder="Search a name...">
 </div>
 <div id="list"><div class="msg">Loading...</div></div>
@@ -39,27 +47,34 @@ const LIST_URL = 'https://script.google.com/macros/s/AKfycbx1s6-0uI8IT2ZeiYh1RYM
 const PAINT_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNsLItH3LDQnqWJZ2MSeac1CgM4TJRdUNvjJERAoY9rol9urV7e/exec?type=paintings';
 
 let people = [];
+let thumbs = {};
+const opened = {};
 
-Promise.all([
-  fetch(LIST_URL).then(r => r.json()),
-  fetch(PAINT_URL).then(r => r.json()).catch(() => ({ paintings: [] }))
-]).then(([list, paint]) => {
-  const thumbs = {};
-  (paint.paintings || []).forEach(p => thumbs[String(p.number)] = p.thumb);
-
+fetch(LIST_URL).then(r => r.json()).then(list => {
   const byName = {};
   (list.rows || []).forEach(r => {
     const key = r.name.toLowerCase();
     if (!byName[key]) byName[key] = { name: r.name, tpls: [] };
-    if (r.template) byName[key].tpls.push({ num: r.template, status: r.status, thumb: thumbs[r.template] });
+    if (r.template) byName[key].tpls.push({ num: r.template, printed: r.status.toLowerCase() === 'printed' });
   });
-
   people = Object.values(byName).sort((a, b) => a.name.localeCompare(b.name));
-  people.forEach(p => p.tpls.sort((a, b) => Number(a.num) - Number(b.num)));
+  people.forEach(p => p.tpls.sort((a, b) => (a.printed - b.printed) || (Number(a.num) - Number(b.num))));
   draw();
 }).catch(() => {
   document.getElementById('list').innerHTML = '<div class="msg">Sorry, the list could not load. Please try again.</div>';
 });
+
+fetch(PAINT_URL).then(r => r.json()).then(paint => {
+  (paint.paintings || []).forEach(p => thumbs[String(p.number)] = p.thumb);
+  if (people.length) draw();
+}).catch(() => {});
+
+function hintFor(p) {
+  if (!p.tpls.length) return '<span class="hint none">No templates yet</span>';
+  const waiting = p.tpls.filter(t => !t.printed).length;
+  if (waiting) return '<span class="hint wait">' + waiting + ' waiting</span>';
+  return '<span class="hint">All printed &#10003;</span>';
+}
 
 function draw() {
   const q = document.getElementById('search').value.trim().toLowerCase();
@@ -67,17 +82,28 @@ function draw() {
   const box = document.getElementById('list');
   if (!shown.length) { box.innerHTML = '<div class="msg">No names found.</div>'; return; }
   box.innerHTML = shown.map(p => {
-    const inner = p.tpls.length
-      ? '<div class="tpls">' + p.tpls.map(t => {
-          const printed = t.status.toLowerCase() === 'printed';
-          const img = t.thumb ? '<img src="' + t.thumb + '" referrerpolicy="no-referrer" loading="lazy">' : '<img alt="">';
-          return '<div class="tpl">' + img + '<div class="num">' + t.num + '</div>' +
-            '<span class="badge ' + (printed ? 'printed' : 'requested') + '">' + (printed ? '&#10003; Printed' : 'Requested') + '</span></div>';
-        }).join('') + '</div>'
-      : '<div class="none">No templates yet</div>';
-    return '<div class="card"><div class="name">' + p.name + '</div>' + inner + '</div>';
+    const key = p.name.toLowerCase();
+    const isOpen = opened[key];
+    const grid = isOpen ? p.tpls.map(t => {
+      const src = thumbs[t.num];
+      const img = src ? '<img src="' + src + '" referrerpolicy="no-referrer" loading="lazy">' : '<img alt="">';
+      return '<div class="tpl">' + img + '<div class="num">' + t.num + '</div>' +
+        '<span class="badge ' + (t.printed ? 'printed' : 'requested') + '">' + (t.printed ? '&#10003; Printed' : 'Requested') + '</span></div>';
+    }).join('') : '';
+    const body = p.tpls.length ? '<div class="grid">' + grid + '</div>' : '<div class="empty">No templates yet</div>';
+    return '<div class="person' + (isOpen ? ' open' : '') + '">' +
+      '<div class="row" data-key="' + key + '"><span class="name">' + p.name + '</span>' +
+      '<span>' + hintFor(p) + '<span class="arrow">&#8250;</span></span></div>' + body + '</div>';
   }).join('');
 }
+
+document.getElementById('list').addEventListener('click', e => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  const key = row.dataset.key;
+  opened[key] = !opened[key];
+  draw();
+});
 
 document.getElementById('search').addEventListener('input', draw);
 </script>
