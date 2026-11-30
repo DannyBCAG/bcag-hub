@@ -16,8 +16,8 @@
   #viewer .vnum { color: #fff; font-size: 22px; font-weight: bold; margin-top: 10px; }
   #viewer .hint { color: #ccc; font-size: 14px; margin: 6px 12px; }
   #viewer button { background: #1a4b8c; color: #fff; border: 0; border-radius: 20px; padding: 10px 24px; font-size: 16px; margin: 8px 4px 0; }
-  #nameBox { display: none; margin-top: 10px; }
-  #nameBox input { font-size: 16px; padding: 10px; border-radius: 10px; border: 0; width: 70%; max-width: 300px; }
+  #nameBox { display: none; margin-top: 10px; padding-bottom: 30px; }
+  #nameBox select { font-size: 16px; padding: 10px; border-radius: 10px; border: 0; width: 70%; max-width: 300px; }
   #toast { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1a4b8c; color: #fff; padding: 14px 22px; border-radius: 20px; font-size: 17px; font-weight: bold; z-index: 20; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
 </style>
 </head>
@@ -37,8 +37,8 @@
     <button onclick="closeViewer()">Close</button>
   </div>
   <div id="nameBox">
-    <input type="text" id="nameInput" placeholder="Your name">
-    <br>
+    <select id="nameInput"><option value="">Choose your name...</option></select>
+    <div class="hint">Can't see your name? Ask Dan to add you.</div>
     <button onclick="sendRequest()">Send request</button>
   </div>
 </div>
@@ -47,6 +47,7 @@
 var PAINTINGS_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNsLItH3LDQnqWJZ2MSeac1CgM4TJRdUNvjJERAoY9rol9urV7e/exec?type=paintings';
 var TEMPLATES_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNsLItH3LDQnqWJZ2MSeac1CgM4TJRdUNvjJERAoY9rol9urV7e/exec?type=templates';
 var REQUESTS_URL = 'https://script.google.com/macros/s/AKfycbxwkGMuEaEAXL1TwVECnuf3MXMWSwiaCCWuyi69t1MFVU4ijjBEV7DTAiJuZ6HhaFjKhA/exec';
+var CLASS_URL = 'https://script.google.com/macros/s/AKfycbx1s6-0uI8IT2ZeiYh1RYMlf_OmnCbZs1AJd-4TSigVvoYv68JctP6_4_1C2IRXDEj1-g/exec';
 
 var templateNumbers = {};
 var templatesLoaded = false;
@@ -61,6 +62,33 @@ function showToast(message) {
   toastTimer = setTimeout(function () {
     t.style.display = 'none';
   }, 3000);
+}
+
+function savedName() {
+  try { return localStorage.getItem('bcagName') || ''; } catch (e) { return ''; }
+}
+
+function loadNames() {
+  fetch(CLASS_URL)
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var seen = {};
+      var names = [];
+      (d.rows || []).forEach(function (r) {
+        var k = r.name.toLowerCase();
+        if (!seen[k]) { seen[k] = true; names.push(r.name); }
+      });
+      names.sort(function (a, b) { return a.localeCompare(b); });
+      var sel = document.getElementById('nameInput');
+      names.forEach(function (n) {
+        var o = document.createElement('option');
+        o.value = n;
+        o.textContent = n;
+        sel.appendChild(o);
+      });
+      sel.value = savedName();
+    })
+    .catch(function () {});
 }
 
 function loadTemplates(done) {
@@ -86,7 +114,7 @@ function openViewer(thumb, num) {
   document.getElementById('big').src = thumb.replace('sz=w400', 'sz=w1600');
   document.getElementById('vnum').innerText = 'No. ' + num;
   document.getElementById('nameBox').style.display = 'none';
-  document.getElementById('nameInput').value = '';
+  document.getElementById('nameInput').value = savedName();
   document.getElementById('viewer').style.display = 'block';
 }
 function closeViewer() {
@@ -109,9 +137,11 @@ function requestTemplate() {
 function sendRequest() {
   var name = document.getElementById('nameInput').value.trim();
   if (name === '') {
-    showToast('Please type your name');
+    showToast('Please choose your name');
     return;
   }
+  try { localStorage.setItem('bcagName', name); } catch (e) {}
+  showToast('Sending...');
   fetch(REQUESTS_URL + '?action=add&number=' + encodeURIComponent(currentNumber) + '&name=' + encodeURIComponent(name))
     .then(function (r) { return r.json(); })
     .then(function () {
@@ -133,6 +163,7 @@ fetch(PAINTINGS_URL).then(function (r) { return r.json(); }).then(function (d) {
 });
 
 loadTemplates(function () {});
+loadNames();
 </script>
 </body>
 </html>
