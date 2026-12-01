@@ -16,8 +16,9 @@
   #viewer .vnum { color: #fff; font-size: 22px; font-weight: bold; margin-top: 10px; }
   #viewer .hint { color: #ccc; font-size: 14px; margin: 6px 12px; }
   #viewer button { background: #1a4b8c; color: #fff; border: 0; border-radius: 20px; padding: 10px 24px; font-size: 16px; margin: 8px 4px 0; }
-  #nameBox { display: none; margin-top: 10px; padding-bottom: 30px; }
-  #nameBox select { font-size: 16px; padding: 10px; border-radius: 10px; border: 0; width: 70%; max-width: 300px; }
+  #viewer button.novideo { background: #666; }
+  #nameBox, #videoBox { display: none; margin-top: 10px; padding-bottom: 30px; }
+  #nameBox select, #videoBox input { font-size: 16px; padding: 10px; border-radius: 10px; border: 0; width: 70%; max-width: 300px; }
   #toast { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1a4b8c; color: #fff; padding: 14px 22px; border-radius: 20px; font-size: 17px; font-weight: bold; z-index: 20; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
 </style>
 </head>
@@ -33,8 +34,17 @@
   <div class="vnum" id="vnum"></div>
   <div class="hint">Press and hold the picture, then tap Save to Photos</div>
   <div>
+    <button id="videoBtn" onclick="openVideo()">&#9654; Watch video</button>
     <button onclick="requestTemplate()">Request Template</button>
     <button onclick="closeViewer()">Close</button>
+  </div>
+  <div>
+    <button id="adminVideoBtn" style="display:none" onclick="showVideoBox()">Add video</button>
+  </div>
+  <div id="videoBox">
+    <input id="videoInput" type="text" placeholder="Paste YouTube link here">
+    <div class="hint">Leave empty and press Save to remove the video.</div>
+    <button onclick="saveVideo()">Save video</button>
   </div>
   <div id="nameBox">
     <select id="nameInput"><option value="">Choose your name...</option></select>
@@ -48,11 +58,15 @@ var PAINTINGS_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNs
 var TEMPLATES_URL = 'https://script.google.com/macros/s/AKfycbzmrocbRQlGP3AcWtNsLItH3LDQnqWJZ2MSeac1CgM4TJRdUNvjJERAoY9rol9urV7e/exec?type=templates';
 var REQUESTS_URL = 'https://script.google.com/macros/s/AKfycbxwkGMuEaEAXL1TwVECnuf3MXMWSwiaCCWuyi69t1MFVU4ijjBEV7DTAiJuZ6HhaFjKhA/exec';
 var CLASS_URL = 'https://script.google.com/macros/s/AKfycbx1s6-0uI8IT2ZeiYh1RYMlf_OmnCbZs1AJd-4TSigVvoYv68JctP6_4_1C2IRXDEj1-g/exec';
+var VIDEOS_URL = 'https://script.google.com/macros/s/AKfycbxC2B9fH0N7vcj10AQ5tmdpxo0QN-GqMorjmNigLRvXl4nFC34LfkuowOQkSsJ-hZV1FQ/exec';
 
 var templateNumbers = {};
 var templatesLoaded = false;
 var currentNumber = null;
 var toastTimer = null;
+var videos = {};
+var isAdmin = false;
+try { isAdmin = localStorage.getItem('bcagRole') === 'admin'; } catch (e) {}
 
 function showToast(message) {
   var t = document.getElementById('toast');
@@ -91,6 +105,65 @@ function loadNames() {
     .catch(function () {});
 }
 
+function loadVideos() {
+  fetch(VIDEOS_URL)
+    .then(function (r) { return r.json(); })
+    .then(function (d) { videos = d || {}; refreshVideoButtons(); })
+    .catch(function () {});
+}
+
+function refreshVideoButtons() {
+  if (currentNumber === null) return;
+  var link = videos[String(currentNumber)];
+  var vb = document.getElementById('videoBtn');
+  if (link) {
+    vb.innerHTML = '&#9654; Watch video';
+    vb.className = '';
+  } else {
+    vb.innerHTML = 'No video';
+    vb.className = 'novideo';
+  }
+  var ab = document.getElementById('adminVideoBtn');
+  ab.style.display = isAdmin ? 'inline-block' : 'none';
+  ab.innerText = link ? 'Change video' : 'Add video';
+}
+
+function openVideo() {
+  var link = videos[String(currentNumber)];
+  if (!link) {
+    showToast('No video for this painting yet');
+    return;
+  }
+  window.open(link, '_blank');
+}
+
+function showVideoBox() {
+  document.getElementById('nameBox').style.display = 'none';
+  document.getElementById('videoInput').value = videos[String(currentNumber)] || '';
+  document.getElementById('videoBox').style.display = 'block';
+}
+
+function saveVideo() {
+  var link = document.getElementById('videoInput').value.trim();
+  if (link !== '' && link.indexOf('youtu') === -1) {
+    showToast('That does not look like a YouTube link');
+    return;
+  }
+  var num = String(currentNumber);
+  showToast('Saving...');
+  fetch(VIDEOS_URL + '?action=save&number=' + encodeURIComponent(num) + '&link=' + encodeURIComponent(link))
+    .then(function (r) { return r.json(); })
+    .then(function () {
+      if (link) { videos[num] = link; } else { delete videos[num]; }
+      document.getElementById('videoBox').style.display = 'none';
+      refreshVideoButtons();
+      showToast(link ? 'Video saved' : 'Video removed');
+    })
+    .catch(function () {
+      showToast('Sorry, that did not save. Please try again');
+    });
+}
+
 function loadTemplates(done) {
   if (templatesLoaded) {
     done();
@@ -114,7 +187,9 @@ function openViewer(thumb, num) {
   document.getElementById('big').src = thumb.replace('sz=w400', 'sz=w1600');
   document.getElementById('vnum').innerText = 'No. ' + num;
   document.getElementById('nameBox').style.display = 'none';
+  document.getElementById('videoBox').style.display = 'none';
   document.getElementById('nameInput').value = savedName();
+  refreshVideoButtons();
   document.getElementById('viewer').style.display = 'block';
 }
 function closeViewer() {
@@ -130,6 +205,7 @@ function requestTemplate() {
       showToast('This is freehand (no template)');
       return;
     }
+    document.getElementById('videoBox').style.display = 'none';
     document.getElementById('nameBox').style.display = 'block';
   });
 }
@@ -164,6 +240,7 @@ fetch(PAINTINGS_URL).then(function (r) { return r.json(); }).then(function (d) {
 
 loadTemplates(function () {});
 loadNames();
+loadVideos();
 </script>
 </body>
 </html>
