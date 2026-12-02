@@ -37,7 +37,7 @@ const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbyWHfyVjraKYJJ
 var FIRST_SESSION = new Date(2027, 0, 6);
 function toISO(d){var y=d.getFullYear();var m=String(d.getMonth()+1).padStart(2,'0');var day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day;}
 function fmt(d){var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return 'Wed '+d.getDate()+' '+months[d.getMonth()]+' — Blackies 1-4pm';}
-function next4Weds(){var t=new Date();t.setHours(0,0,0,0);var off=(3-t.getDay()+7)%7;var f=new Date(t);f.setDate(t.getDate()+off);if(f<FIRST_SESSION){f=new Date(FIRST_SESSION);}return Array.from({length:4},function(_,i){var d=new Date(f);d.setDate(f.getDate()+i*7);return d;});}
+function next4Weds(){var t=new Date();t.setHours(0,0,0,0);var off=(3-t.getDay()+7)%7;var f=new Date(t);f.setDate(t.getDate()+off);if(f<FIRST_SESSION){f=new Date(FIRST_SESSION);}return Array.from({length:16},function(_,i){var d=new Date(f);d.setDate(f.getDate()+i*7);return d;});}
 var weds=next4Weds();
 var shownDates=weds.map(function(d){return toISO(d);});
 var name=localStorage.getItem("wc_name")||"";
