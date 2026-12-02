@@ -2,454 +2,207 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BCAG Calendar</title>
-
 <style>
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f7f3ed;
-    color: #333;
-}
-
-.header {
-    background: #ffffff;
-    padding: 20px;
-    text-align: center;
-    font-size: 28px;
-    font-weight: bold;
-}
-
-.calendar {
-    padding: 15px;
-    max-width: 700px;
-    margin: auto;
-}
-
-.session {
-    background: white;
-    margin-bottom: 15px;
-    padding: 18px;
-    border-radius: 15px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-    border-left: 12px solid #ccc;
-}
-
-.session.green {
-    border-left-color: #4caf50;
-}
-
-.session.yellow {
-    border-left-color: #f4c542;
-}
-
-.session.red {
-    border-left-color: #e53935;
-}
-
-.session.tappable {
-    cursor: pointer;
-}
-
-.date {
-    font-size: 22px;
-    font-weight: bold;
-}
-
-.time {
-    font-size: 18px;
-    margin-top: 6px;
-}
-
-.notes {
-    margin-top: 8px;
-    font-size: 17px;
-}
-
-.key {
-    background: white;
-    margin: 20px 15px;
-    padding: 18px;
-    border-radius: 15px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-}
-
-.key-title {
-    font-weight: bold;
-    font-size: 20px;
-    margin-bottom: 10px;
-}
-
-.key div {
-    margin: 7px 0;
-}
-
-.dot {
-    display: inline-block;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    margin-right: 8px;
-}
-
-.green-dot {
-    background: #4caf50;
-}
-
-.yellow-dot {
-    background: #f4c542;
-}
-
-.red-dot {
-    background: #e53935;
-}
-
-.loading {
-    text-align: center;
-    padding: 30px;
-    font-size: 18px;
-}
-
-/* ---------- Admin-only parts ---------- */
-
-.admin-hint {
-    display: none;
-    max-width: 700px;
-    margin: 0 auto;
-    padding: 0 15px;
-    text-align: center;
-    font-size: 17px;
-    color: #555;
-}
-
-.add-wrap {
-    display: none;
-    max-width: 700px;
-    margin: 0 auto;
-    padding: 0 15px 40px;
-    text-align: center;
-}
-
-.add-button {
-    background: #1e5fa8;
-    color: white;
-    border: none;
-    border-radius: 25px;
-    padding: 16px 28px;
-    font-size: 18px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.add-button:disabled {
-    background: #9bb5d1;
-}
-
-/* ---------- Colour picker box ---------- */
-
-.overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0,0,0,0.45);
-    z-index: 10;
-    align-items: center;
-    justify-content: center;
-}
-
-.overlay.show {
-    display: flex;
-}
-
-.picker {
-    background: white;
-    width: 85%;
-    max-width: 380px;
-    border-radius: 18px;
-    padding: 22px;
-    text-align: center;
-}
-
-.picker-title {
-    font-size: 22px;
-    font-weight: bold;
-    margin-bottom: 16px;
-}
-
-.choice {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    border: none;
-    border-radius: 12px;
-    padding: 15px;
-    margin-bottom: 10px;
-    font-size: 18px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.choice.green { background: #4caf50; color: white; }
-.choice.yellow { background: #f4c542; color: #333; }
-.choice.red { background: #e53935; color: white; }
-
-.cancel {
-    background: none;
-    border: none;
-    font-size: 17px;
-    color: #555;
-    padding: 10px;
-    cursor: pointer;
-}
-
-/* ---------- Small message at the bottom ---------- */
-
-.message {
-    display: none;
-    position: fixed;
-    left: 50%;
-    bottom: 25px;
-    transform: translateX(-50%);
-    background: #333;
-    color: white;
-    padding: 12px 22px;
-    border-radius: 22px;
-    font-size: 17px;
-    z-index: 20;
-    max-width: 85%;
-    text-align: center;
-}
-
-.message.error {
-    background: #e53935;
-}
+  body { font-family: Arial, sans-serif; background: #f1ecfa; margin: 0; padding: 16px; color: #1d3b6e; }
+  .back { display: inline-block; margin-bottom: 10px; color: #1d5fb4; font-size: 18px; text-decoration: none; font-weight: bold; }
+  h1 { margin: 4px 0 12px; font-size: 26px; text-align: center; }
+  .legend { background: #fff; border: 2px solid #1d5fb4; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 15px; }
+  .legend div { margin: 4px 0; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+  .Green { background: #2e9e4f; } .Yellow { background: #f0b400; } .Red { background: #d83a3a; }
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .nav button { background: #1d5fb4; color: #fff; border: none; border-radius: 10px; font-size: 20px; padding: 8px 16px; }
+  .nav button:disabled { background: #b9c6dc; }
+  .month { font-size: 22px; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; }
+  th { background: #1d5fb4; color: #fff; padding: 6px 0; font-size: 14px; }
+  td { height: 52px; text-align: center; vertical-align: top; padding-top: 6px; font-size: 16px; color: #667; }
+  td.wed { color: #1d3b6e; font-weight: bold; }
+  td.wed.session { cursor: pointer; }
+  td .dot { display: block; margin: 4px auto 0; width: 16px; height: 16px; }
+  td.sel { background: #dce9fb; }
+  .cnt { display: block; font-size: 12px; font-weight: bold; color: #1d5fb4; margin-top: 1px; }
+  .eight { background: #fff; border: 2px solid #1d5fb4; border-radius: 14px; padding: 8px 14px; margin-top: 14px; }
+  .eight h3 { margin: 4px 0 6px; font-size: 17px; }
+  .eight div.row { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e3e8f2; font-size: 16px; cursor: pointer; }
+  .names { margin-top: 8px; font-size: 16px; line-height: 1.5; }
+  .info { background: #fff; border-radius: 14px; padding: 12px 14px; margin-top: 14px; font-size: 17px; min-height: 24px; }
+  .btns button { border: none; border-radius: 10px; color: #fff; font-size: 17px; padding: 10px 16px; margin: 10px 8px 0 0; }
+  .add { background: #1d5fb4; color: #fff; border: none; border-radius: 12px; font-size: 17px; padding: 12px 18px; margin-top: 16px; width: 100%; }
+  .msg { text-align: center; margin-top: 8px; font-size: 15px; color: #2e7d32; min-height: 18px; }
 </style>
 </head>
-
 <body>
-<a class="back-link" href="members.html" style="display: inline-block; margin-bottom: 15px; color: #333; text-decoration: none; font-size: 16px;">&larr; Back</a>
-<div class="header">
-    BCAG Calendar
+<a class="back" href="members.html">&#8592; Back</a>
+<h1>Calendar</h1>
+
+<div class="legend">
+  <div><span class="dot Green"></span>Dan is there &ndash; session on</div>
+  <div><span class="dot Yellow"></span>Session on &ndash; no Dan</div>
+  <div><span class="dot Red"></span>No session</div>
 </div>
 
-<div class="key">
-    <div class="key-title">Key</div>
-
-    <div>
-        <span class="dot green-dot"></span>
-        Session on – Dan present
-    </div>
-
-    <div>
-        <span class="dot yellow-dot"></span>
-        Session on – Dan absent
-    </div>
-
-    <div>
-        <span class="dot red-dot"></span>
-        Session off
-    </div>
+<div class="nav">
+  <button id="prev">&#9664;</button>
+  <div class="month" id="monthName"></div>
+  <button id="next">&#9654;</button>
 </div>
 
-<div id="adminHint" class="admin-hint">Admin: tap a date to change its colour.</div>
+<table>
+  <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+  <tbody id="grid"></tbody>
+</table>
 
-<div id="calendar" class="calendar">
-    <div class="loading">Loading calendar...</div>
-</div>
-
-<div id="addWrap" class="add-wrap">
-    <button id="addButton" class="add-button" onclick="addWeeks()">+ Add 4 more Wednesdays</button>
-</div>
-
-<div id="overlay" class="overlay">
-    <div class="picker">
-        <div id="pickerTitle" class="picker-title"></div>
-        <button class="choice green" onclick="chooseStatus('Green')">Green – Dan present</button>
-        <button class="choice yellow" onclick="chooseStatus('Yellow')">Yellow – Dan absent</button>
-        <button class="choice red" onclick="chooseStatus('Red')">Red – Session off</button>
-        <button class="cancel" onclick="closePicker()">Cancel</button>
-    </div>
-</div>
-
-<div id="message" class="message"></div>
+<div class="info" id="info">Tap a Wednesday to see details.</div>
+<div class="msg" id="msg"></div>
+<div class="eight" id="eight" style="display:none"></div>
+<div id="adminArea"></div>
 
 <script>
+var CAL_URL = 'https://script.google.com/macros/s/AKfycbxnpTaQYqi_ulywFY731p8dkSGysFQJwOdqHql8BvLwHPrAHna1kQrf1y6_QLbajfXSHA/exec';
+var isAdmin = false;
+try { isAdmin = localStorage.getItem('bcagRole') === 'admin'; } catch (e) {}
 
-// The link to the "BCAG Calendar Admin" script
-const CALENDAR_URL = "https://script.google.com/macros/s/AKfycbwBbfBhfDW2Oz1rRfhJZjvo1XtfG-r_u6C_R9ncaRh_to-kALGQPvV1rlWVZB1l29N-eg/exec";
+var sessions = {};   // 'dd/mm/yyyy' -> {time,status,notes}
+var attendance = {}; // 'dd/mm/yyyy' -> {coming:[names], cant:[names]} (admin only)
+var viewYear, viewMonth, selected = null;
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-const CACHE_KEY = "bcagCalendarCache";
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function key(y, m, d) { return pad(d) + '/' + pad(m + 1) + '/' + y; }
 
-let isAdmin = false;
-try {
-    isAdmin = localStorage.getItem("bcagRole") === "admin";
-} catch (e) {}
+function load(url) {
+  fetch(url).then(function (r) { return r.json(); }).then(function (rows) {
+    sessions = {};
+    rows.forEach(function (r) { sessions[r.date] = r; });
+    try { localStorage.setItem('bcagCalCache', JSON.stringify(rows)); } catch (e) {}
+    draw();
+  }).catch(function () {
+    document.getElementById('msg').style.color = '#b00';
+    document.getElementById('msg').textContent = 'Could not load the calendar. Check your connection.';
+  });
+}
 
-let sessions = [];
-let pickedSession = null;
-let messageTimer = null;
+function draw() {
+  document.getElementById('monthName').textContent = MONTHS[viewMonth] + ' ' + viewYear;
+  var first = new Date(viewYear, viewMonth, 1);
+  var offset = (first.getDay() + 6) % 7;
+  var days = new Date(viewYear, viewMonth + 1, 0).getDate();
+  var html = '<tr>', cell = 0;
+  for (var i = 0; i < offset; i++) { html += '<td></td>'; cell++; }
+  for (var d = 1; d <= days; d++) {
+    var k = key(viewYear, viewMonth, d);
+    var s = sessions[k];
+    var wed = (cell % 7 === 2);
+    var cls = (wed ? 'wed ' : '') + (s ? 'session ' : '') + (selected === k ? 'sel' : '');
+    var click = s ? ' onclick="pick(\'' + k + '\')"' : '';
+    var badge = (isAdmin && s && attendance[k]) ? '<span class="cnt">' + attendance[k].coming.length + ' in</span>' : '';
+    html += '<td class="' + cls + '"' + click + '>' + d + (s ? '<span class="dot ' + s.status + '"></span>' : '') + badge + '</td>';
+    cell++;
+    if (cell % 7 === 0 && d < days) html += '</tr><tr>';
+  }
+  while (cell % 7 !== 0) { html += '<td></td>'; cell++; }
+  html += '</tr>';
+  document.getElementById('grid').innerHTML = html;
+  renderInfo();
+}
 
-// Only the admin sees the hint and the add button
+function renderInfo() {
+  var el = document.getElementById('info');
+  if (!selected || !sessions[selected]) { el.innerHTML = 'Tap a Wednesday to see details.'; return; }
+  var s = sessions[selected];
+  var label = { Green: 'Dan is there &ndash; session on', Yellow: 'Session on &ndash; no Dan', Red: 'No session' }[s.status] || s.status;
+  var h = '<b>' + selected + '</b> &nbsp; ' + (s.time || '') + '<br><span class="dot ' + s.status + '"></span>' + label;
+  if (s.notes) h += '<br><i>' + s.notes + '</i>';
+  if (isAdmin) {
+    var a = attendance[selected] || { coming: [], cant: [] };
+    h += '<div class="names"><b>Coming (' + a.coming.length + '):</b> ' + (a.coming.length ? a.coming.join(', ') : 'nobody yet') + '</div>';
+    if (a.cant.length) h += '<div class="names"><b>Can\'t come (' + a.cant.length + '):</b> ' + a.cant.join(', ') + '</div>';
+    h += '<div class="btns">' +
+      '<button class="Green" onclick="setStatus(\'Green\')">Green</button>' +
+      '<button class="Yellow" onclick="setStatus(\'Yellow\')">Yellow</button>' +
+      '<button class="Red" onclick="setStatus(\'Red\')">Red</button></div>';
+  }
+  el.innerHTML = h;
+}
+
+function pick(k) { selected = k; draw(); }
+
+function setStatus(st) {
+  sessions[selected].status = st;
+  draw();
+  fetch(CAL_URL + '?action=setstatus&date=' + encodeURIComponent(selected) + '&status=' + st)
+    .then(function (r) { return r.json(); })
+    .then(function () { flash('Saved'); })
+    .catch(function () { flash('Not saved - try again', true); });
+}
+
+function flash(t, bad) {
+  var m = document.getElementById('msg');
+  m.style.color = bad ? '#b00' : '#2e7d32';
+  m.textContent = t;
+  setTimeout(function () { m.textContent = ''; }, 2500);
+}
+
+document.getElementById('prev').onclick = function () { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } draw(); };
+document.getElementById('next').onclick = function () { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } draw(); };
+
 if (isAdmin) {
-    document.getElementById("adminHint").style.display = "block";
-    document.getElementById("addWrap").style.display = "block";
+  document.getElementById('adminArea').innerHTML =
+    '<button class="add" onclick="addWeeks()">+ Add 26 more Wednesdays</button>';
 }
-
-// ---------- Small message at the bottom ----------
-
-function showMessage(text, isError) {
-    const box = document.getElementById("message");
-    box.textContent = text;
-    box.className = "message" + (isError ? " error" : "");
-    box.style.display = "block";
-    clearTimeout(messageTimer);
-    messageTimer = setTimeout(function () {
-        box.style.display = "none";
-    }, 3000);
-}
-
-// ---------- Drawing the calendar ----------
-
-function drawCalendar() {
-    const calendar = document.getElementById("calendar");
-    calendar.innerHTML = "";
-
-    sessions.forEach(function (session) {
-
-        const card = document.createElement("div");
-        const status = String(session.status).toLowerCase();
-
-        card.className = "session " + status + (isAdmin ? " tappable" : "");
-
-        const dateDiv = document.createElement("div");
-        dateDiv.className = "date";
-        dateDiv.textContent = session.date;
-
-        const timeDiv = document.createElement("div");
-        timeDiv.className = "time";
-        timeDiv.textContent = session.time;
-
-        const notesDiv = document.createElement("div");
-        notesDiv.className = "notes";
-        notesDiv.textContent = session.notes;
-
-        card.appendChild(dateDiv);
-        card.appendChild(timeDiv);
-        card.appendChild(notesDiv);
-
-        if (isAdmin) {
-            card.addEventListener("click", function () {
-                openPicker(session);
-            });
-        }
-
-        calendar.appendChild(card);
-    });
-}
-
-function loadCalendar() {
-    fetch(CALENDAR_URL + "?action=list")
-        .then(function (response) { return response.json(); })
-        .then(function (data) {
-            sessions = data;
-            drawCalendar();
-            try {
-                localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-            } catch (e) {}
-        })
-        .catch(function (error) {
-            console.error(error);
-            // Only show the sorry message if nothing is on screen yet
-            if (sessions.length === 0) {
-                document.getElementById("calendar").innerHTML =
-                    "<div class='loading'>Sorry, the calendar could not be loaded.</div>";
-            }
-        });
-}
-
-// Show the last saved copy straight away, then refresh it
-try {
-    const saved = localStorage.getItem(CACHE_KEY);
-    if (saved) {
-        sessions = JSON.parse(saved);
-        drawCalendar();
-    }
-} catch (e) {}
-
-loadCalendar();
-
-// ---------- Changing a colour (admin) ----------
-
-function openPicker(session) {
-    pickedSession = session;
-    document.getElementById("pickerTitle").textContent = session.date;
-    document.getElementById("overlay").classList.add("show");
-}
-
-function closePicker() {
-    document.getElementById("overlay").classList.remove("show");
-}
-
-function chooseStatus(status) {
-    const session = pickedSession;
-    closePicker();
-
-    if (!session) { return; }
-
-    showMessage("Saving...");
-
-    fetch(CALENDAR_URL + "?action=setStatus&date=" + encodeURIComponent(session.date) + "&status=" + status)
-        .then(function (response) { return response.json(); })
-        .then(function (result) {
-            if (result.ok) {
-                session.status = status;
-                drawCalendar();
-                try {
-                    localStorage.setItem(CACHE_KEY, JSON.stringify(sessions));
-                } catch (e) {}
-                showMessage("Saved");
-            } else {
-                showMessage("Could not save. Please try again.", true);
-            }
-        })
-        .catch(function (error) {
-            console.error(error);
-            showMessage("Could not save. Please try again.", true);
-        });
-}
-
-// ---------- Adding more Wednesdays (admin) ----------
-
 function addWeeks() {
-    if (!confirm("Add the next 4 Wednesdays to the calendar?")) { return; }
-
-    const button = document.getElementById("addButton");
-    button.disabled = true;
-    showMessage("Adding...");
-
-    fetch(CALENDAR_URL + "?action=addWeeks&count=4")
-        .then(function (response) { return response.json(); })
-        .then(function (result) {
-            button.disabled = false;
-            if (result.ok) {
-                showMessage("4 Wednesdays added");
-                loadCalendar();
-            } else {
-                showMessage("Could not add. Please try again.", true);
-            }
-        })
-        .catch(function (error) {
-            console.error(error);
-            button.disabled = false;
-            showMessage("Could not add. Please try again.", true);
-        });
+  if (!confirm('Add 26 more Wednesdays (all green) to the end of the calendar?')) return;
+  flash('Adding...');
+  load(CAL_URL + '?action=addweeks&count=26');
 }
 
-</script>
+// start on the first session month (or this month if sessions have begun)
+var now = new Date();
+var start = new Date(2027, 0, 1);
+if (now > start) start = now;
+viewYear = start.getFullYear(); viewMonth = start.getMonth();
 
+try {
+  var cached = JSON.parse(localStorage.getItem('bcagCalCache') || '[]');
+  cached.forEach(function (r) { sessions[r.date] = r; });
+} catch (e) {}
+draw();
+load(CAL_URL);
+
+function parseD(k) { var p = k.split('/'); return new Date(+p[2], +p[1] - 1, +p[0], 12); }
+
+function drawEight() {
+  var box = document.getElementById('eight');
+  if (!isAdmin) { box.innerHTML = ''; return; }
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var keys = Object.keys(sessions).filter(function (k) { return parseD(k) >= today; })
+    .sort(function (a, b) { return parseD(a) - parseD(b); }).slice(0, 8);
+  box.style.display = 'block';
+  var h = '<h3>Next 8 weeks &ndash; who is coming</h3>';
+  keys.forEach(function (k) {
+    var a = attendance[k] || { coming: [], cant: [] };
+    var d = parseD(k);
+    h += '<div class="row" onclick="jump(\'' + k + '\')"><span><span class="dot ' + sessions[k].status + '"></span>' +
+      d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '</span><b>' + a.coming.length + ' coming</b></div>';
+  });
+  box.innerHTML = h;
+}
+
+function jump(k) {
+  var d = parseD(k);
+  viewYear = d.getFullYear(); viewMonth = d.getMonth(); selected = k;
+  draw();
+  document.getElementById('info').scrollIntoView({ behavior: 'smooth' });
+}
+
+if (isAdmin) {
+  fetch(CAL_URL + '?action=attendance').then(function (r) { return r.json(); }).then(function (a) {
+    attendance = a; draw(); drawEight();
+  }).catch(function () {});
+}
+</script>
 </body>
 </html>
